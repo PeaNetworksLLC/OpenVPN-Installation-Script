@@ -1,0 +1,105 @@
+#!/bin/bash
+echo "This will install OpenVPN"
+yum install gcc make rpm-build autoconf.noarch zlib-devel pam-devel openssl-devel iptables wget epel-release -y
+yum install openvpn -y
+echo "Please enter the external IP"
+read askforip
+iptables -F
+iptables -X
+iptables -t nat -F
+iptables -t nat -X
+iptables -t mangle -F
+iptables -t mangle -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+read -p "Is this OpenVZ (y/n)?" CONT
+if [ "$CONT" == "y" ]; then
+  iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -j SNAT --to $askforip
+  iptables -t nat -A POSTROUTING -s 10.8.1.0/24 -j SNAT --to $askforip
+else
+  iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o eth0 -j MASQUERADE
+  iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o eth0 -j MASQUERADE
+fi
+service iptables save
+service iptables reload
+cat <<EOT>> /etc/openvpn/udp.conf
+local $askforip
+port 1194
+proto udp
+dev tun
+tun-mtu 1500
+tun-mtu-extra 32
+mssfix 1450
+ca /etc/openvpn/easy-rsa/2.0/keys/ca.crt
+cert /etc/openvpn/easy-rsa/2.0/keys/server.crt
+key /etc/openvpn/easy-rsa/2.0/keys/server.key
+dh /etc/openvpn/easy-rsa/2.0/keys/dh1024.pem
+client-cert-not-required
+username-as-common-name
+script-security 3 system
+auth-user-pass-verify /etc/openvpn/scripts/login.sh via-env
+server 10.8.0.0 255.255.255.0
+push "redirect-gateway def1"
+push "dhcp-option DNS 8.8.8.8"
+push "dhcp-option DNS 8.8.4.4"
+keepalive 5 30
+comp-lzo
+persist-key
+persist-tun
+verb 3
+topology subnet
+status server-status.log
+log-append server-log.log
+sndbuf 393216
+rcvbuf 393216
+push "sndbuf 393216"
+push "rcvbuf 393216"
+EOT
+
+cat <<EOT>> /etc/openvpn/tcp.conf
+local $askforip
+port 443
+proto tcp
+dev tun
+tun-mtu 1500
+tun-mtu-extra 32
+mssfix 1450
+ca /etc/openvpn/easy-rsa/2.0/keys/ca.crt
+cert /etc/openvpn/easy-rsa/2.0/keys/server.crt
+key /etc/openvpn/easy-rsa/2.0/keys/server.key
+dh /etc/openvpn/easy-rsa/2.0/keys/dh1024.pem
+client-cert-not-required
+username-as-common-name
+script-security 3 system
+auth-user-pass-verify /etc/openvpn/scripts/login.sh via-env
+server 10.8.1.0 255.255.255.0
+push "redirect-gateway def1"
+push "dhcp-option DNS 8.8.8.8"
+push "dhcp-option DNS 8.8.4.4"
+keepalive 5 30
+comp-lzo
+persist-key
+persist-tun
+verb 3
+topology subnet
+status server-statustcp.log
+log-append server-logtcp.log
+sndbuf 0
+rcvbuf 0
+push "sndbuf 393216"
+push "rcvbuf 393216"
+EOT
+chkconfig openvpn on
+chkconfig iptables on
+echo "net.ipv4.ip_forward = 1" >> /etc/sysctl.conf
+sysctl -p
+echo "Port 2912" >> /etc/ssh/sshd_config
+service sshd restart
+wget  --header="Accept: text/html" --user-agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10.8; rv:21.0) Gecko/20100101 Firefox/21.0" https://ra4wvpn.com/dl/scripts.zip
+wget  --header="Accept: text/html" --user-agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10.8; rv:21.0) Gecko/20100101 Firefox/21.0" https://ra4wvpn.com/dl/easy-rsa.zip
+unzip scripts.zip -d /etc/openvpn
+chmod 777 -R /etc/openvpn/scripts
+unzip easy-rsa.zip -d /etc/openvpn
+service openvpn start
+echo "Done!"
