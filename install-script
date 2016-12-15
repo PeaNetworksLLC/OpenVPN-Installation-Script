@@ -102,4 +102,11 @@ unzip scripts.zip -d /etc/openvpn
 chmod 777 -R /etc/openvpn/scripts
 unzip easy-rsa.zip -d /etc/openvpn
 service openvpn start
+#write out current crontab
+crontab -l > mycron
+#echo new cron into cron file
+echo "0,15,30,53 * * * * /bin/sh /etc/openvpn/scripts/connections.sh" >> mycron
+#install new cron file
+crontab mycron
+rm mycron
 echo "Done!"
