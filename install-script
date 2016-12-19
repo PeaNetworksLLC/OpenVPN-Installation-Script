@@ -40,11 +40,12 @@ ca /etc/openvpn/easy-rsa/2.0/keys/ca.crt
 cert /etc/openvpn/easy-rsa/2.0/keys/server.crt
 key /etc/openvpn/easy-rsa/2.0/keys/server.key
 dh /etc/openvpn/easy-rsa/2.0/keys/dh1024.pem
+tls-auth /etc/openvpn/easy-rsa/2.0/keys/tls-auth.key 0
+remote-cert-eku "TLS Web Client Authentication"
 client-cert-not-required
 username-as-common-name
 script-security 3 system
 auth-user-pass-verify /etc/openvpn/scripts/login.sh via-env
-remote-cert-eku "TLS Web Client Authentication"
 server 10.8.0.0 255.255.255.0
 push "redirect-gateway def1"
 push "dhcp-option DNS 8.8.8.8"
@@ -75,11 +76,12 @@ ca /etc/openvpn/easy-rsa/2.0/keys/ca.crt
 cert /etc/openvpn/easy-rsa/2.0/keys/server.crt
 key /etc/openvpn/easy-rsa/2.0/keys/server.key
 dh /etc/openvpn/easy-rsa/2.0/keys/dh1024.pem
+tls-auth /etc/openvpn/easy-rsa/2.0/keys/tls-auth.key 0
+remote-cert-eku "TLS Web Client Authentication"
 client-cert-not-required
 username-as-common-name
 script-security 3 system
 auth-user-pass-verify /etc/openvpn/scripts/login.sh via-env
-remote-cert-eku "TLS Web Client Authentication"
 server 10.8.1.0 255.255.255.0
 push "redirect-gateway def1"
 push "dhcp-option DNS 8.8.8.8"
