@@ -2,6 +2,7 @@
 echo "This will install OpenVPN"
 yum install gcc make rpm-build autoconf.noarch zlib-devel pam-devel openssl-devel iptables wget epel-release -y
 yum install openvpn -y
+yum remove httpd -y
 echo "Please enter the external IP"
 read askforip
 iptables -F
@@ -23,6 +24,10 @@ else
 fi
 service iptables save
 service iptables reload
+
+###########################################################
+###               Creating OpenVPN Configs              ###
+###########################################################
 cat <<EOT>> /etc/openvpn/udp.conf
 local $askforip
 port 1194
@@ -39,6 +44,7 @@ client-cert-not-required
 username-as-common-name
 script-security 3 system
 auth-user-pass-verify /etc/openvpn/scripts/login.sh via-env
+remote-cert-eku "TLS Web Client Authentication"
 server 10.8.0.0 255.255.255.0
 push "redirect-gateway def1"
 push "dhcp-option DNS 8.8.8.8"
@@ -73,6 +79,7 @@ client-cert-not-required
 username-as-common-name
 script-security 3 system
 auth-user-pass-verify /etc/openvpn/scripts/login.sh via-env
+remote-cert-eku "TLS Web Client Authentication"
 server 10.8.1.0 255.255.255.0
 push "redirect-gateway def1"
 push "dhcp-option DNS 8.8.8.8"
@@ -90,23 +97,37 @@ rcvbuf 0
 push "sndbuf 393216"
 push "rcvbuf 393216"
 EOT
+
+###########################################################
+###          Making Updates to System Settings          ###
+###########################################################
 chkconfig openvpn on
 chkconfig iptables on
+
 echo "net.ipv4.ip_forward = 1" >> /etc/sysctl.conf
+echo "net.ipv6.conf.all.disable_ipv6 = 1" >> /etc/sysctl.conf          ## Disable IPv6
+echo "net.ipv6.conf.default.disable_ipv6 = 1" >> /etc/sysctl.conf      ## Disable IPv6
 sysctl -p
+
 echo "Port 2912" >> /etc/ssh/sshd_config
 service sshd restart
+
 wget  --header="Accept: text/html" --user-agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10.8; rv:21.0) Gecko/20100101 Firefox/21.0" https://ra4wvpn.com/dl/scripts.zip
 wget  --header="Accept: text/html" --user-agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10.8; rv:21.0) Gecko/20100101 Firefox/21.0" https://ra4wvpn.com/dl/easy-rsa.zip
 unzip scripts.zip -d /etc/openvpn
 chmod 777 -R /etc/openvpn/scripts
 unzip easy-rsa.zip -d /etc/openvpn
 service openvpn start
+
+###########################################################
+###                Making Updates to Cron               ###
+###########################################################
 #write out current crontab
 crontab -l > mycron
 #echo new cron into cron file
 echo "0,15,30,53 * * * * /bin/sh /etc/openvpn/scripts/connections.sh" >> mycron
 #install new cron file
 crontab mycron
-rm mycron
+## Remove comment if you wish to delete the saved cron file
+#rm mycron -f
 echo "Done!"
