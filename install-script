@@ -22,6 +22,7 @@ else
   iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o eth0 -j MASQUERADE
   iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o eth0 -j MASQUERADE
 fi
+iptables -A OUTPUT -p tcp --dport 25 -j REJECT
 service iptables save
 service iptables reload
 
