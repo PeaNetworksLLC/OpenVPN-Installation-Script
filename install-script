@@ -129,6 +129,10 @@ service openvpn start
 crontab -l > mycron
 #echo new cron into cron file
 echo "0,15,30,53 * * * * /bin/sh /etc/openvpn/scripts/connections.sh" >> mycron
+# Add Monthly clean up of openvpn log files
+echo "@monthly rm -f /etc/openvpn/server-log.log" >> mycron
+echo "@monthly rm -f /etc/openvpn/server-logtcp.log" >> mycron
+echo "2 0 1 * * service openvpn restart" >> mycron
 #install new cron file
 crontab mycron
 ## Remove comment if you wish to delete the saved cron file
